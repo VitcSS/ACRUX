@@ -76,6 +76,12 @@ def main():
         "threshold": threshold,
         "top_features": top_features,
     }
+    try:
+        a1 = log_payload_to_minio(trace_id, "04-pipeline-mista", "classifier", {"features": sample_features}, clf_output)
+        clf_output["audit_s3_uri"] = a1["s3_uri"]
+        print(f"[MinIO Audit] Etapa 1 salva em {a1['s3_uri']}")
+    except Exception as exc:
+        print(f"[WARN] Audit MinIO Etapa 1 falhou: {exc}")
     print(f"[Etapa 1 - classifier] {json.dumps(clf_output, ensure_ascii=False)} ({clf_latency} ms)")
 
     if audit_enabled:
@@ -104,6 +110,12 @@ def main():
         prompt_version="explainer_v1",
     )
     print(f"[Etapa 2 - explainer] {json.dumps(llm_result, indent=2, ensure_ascii=False)}")
+    try:
+        a2 = log_payload_to_minio(trace_id, "04-pipeline-mista", "explainer", clf_output, llm_result["output"])
+        llm_result["output"]["audit_s3_uri"] = a2["s3_uri"]
+        print(f"[MinIO Audit] Etapa 2 salva em {a2['s3_uri']}")
+    except Exception as exc:
+        print(f"[WARN] Audit MinIO Etapa 2 falhou: {exc}")
 
     if audit_enabled:
         log_inference_event(

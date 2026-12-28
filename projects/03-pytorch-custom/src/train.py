@@ -33,6 +33,10 @@ def main():
 
     torch.manual_seed(42)
     X = torch.randn(512, 16)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform"))
+    from storage import upload_artifact, upload_dataset_version
+
     dataset_path = out_dir / "dataset_train.pt"
     torch.save(X, dataset_path)
     try:

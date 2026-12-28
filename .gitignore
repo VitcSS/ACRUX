@@ -1,1 +1,5 @@
 .venv
+platform/.cache/
+__pycache__/
+*.pyc
+projects/*/outputs/

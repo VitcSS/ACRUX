@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import boto3
@@ -12,8 +13,8 @@ MANIFEST_PATH = Path("platform/artifact_manifest.json")
 
 def get_s3_client():
     endpoint = os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
-    access_key = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
-    secret_key = os.getenv("MINIO_SECRET_KEY", "minioadmin")
+    access_key = os.getenv("MINIO_ACCESS_KEY", "acruxadmin")
+    secret_key = os.getenv("MINIO_SECRET_KEY", "acruxsecret123")
     return boto3.client(
         "s3",
         endpoint_url=endpoint,
@@ -67,30 +68,6 @@ def upload_artifact(
     return {"s3_uri": s3_uri, "sha256": sha256}
 
 
-def download_and_verify(
-    s3_uri: str,
-    dest_path: str | Path,
-    expected_sha256: str | None = None,
-) -> Path:
-    """Baixa um artefato do MinIO (s3://bucket/key) e valida o SHA-256 antes do uso."""
-    assert s3_uri.startswith("s3://"), f"URI inválida: {s3_uri}"
-    bucket, key = s3_uri[5:].split("/", 1)
-    dest = Path(dest_path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-
-    s3 = get_s3_client()
-    s3.download_file(bucket, key, str(dest))
-
-    actual_sha = compute_sha256(dest)
-    if expected_sha256 and actual_sha != expected_sha256:
-        dest.unlink(missing_ok=True)
-        raise ValueError(
-            f"[SECURITY] Falha na verificação SHA-256 para {s3_uri}: "
-            f"esperado={expected_sha256}, obtido={actual_sha}"
-        )
-    return dest
-
-
 def upload_dataset_version(
     local_path: str | Path,
     project: str,
@@ -98,7 +75,7 @@ def upload_dataset_version(
     version: str = "v1.0",
     bucket: str = "acrux-datasets",
 ) -> dict:
-    """Salva o dataset bruto/processado no MinIO de forma imutável/versionada e retorna URI + SHA-256."""
+    """Salva o dataset bruto/processado no MinIO de forma versionada e retorna URI + SHA-256."""
     object_key = f"{project}/{version}/{dataset_name}"
     return upload_artifact(
         local_path=local_path,
@@ -117,8 +94,6 @@ def log_payload_to_minio(
     bucket: str = "acrux-audit",
 ) -> dict:
     """Grava o par input/output da inferência em JSON no MinIO amarrado ao trace_id."""
-    import tempfile
-
     record = {
         "trace_id": trace_id,
         "project": project,
@@ -141,3 +116,27 @@ def log_payload_to_minio(
         )
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+def download_and_verify(
+    s3_uri: str,
+    dest_path: str | Path,
+    expected_sha256: str | None = None,
+) -> Path:
+    """Baixa um artefato do MinIO (s3://bucket/key) e valida o SHA-256 antes do uso."""
+    assert s3_uri.startswith("s3://"), f"URI inválida: {s3_uri}"
+    bucket, key = s3_uri[5:].split("/", 1)
+    dest = Path(dest_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    s3 = get_s3_client()
+    s3.download_file(bucket, key, str(dest))
+
+    actual_sha = compute_sha256(dest)
+    if expected_sha256 and actual_sha != expected_sha256:
+        dest.unlink(missing_ok=True)
+        raise ValueError(
+            f"[SECURITY] Falha na verificação SHA-256 para {s3_uri}: "
+            f"esperado={expected_sha256}, obtido={actual_sha}"
+        )
+    return dest

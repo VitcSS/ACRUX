@@ -22,3 +22,4 @@ onnxruntime==1.32.0
 # Projeto 03: Arquitetura Artesanal (PyTorch + Safetensors)
 torch==2.16.0
 safetensors==0.8.0
+boto3>=1.35.0

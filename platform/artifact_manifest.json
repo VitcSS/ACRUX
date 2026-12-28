@@ -1,6 +1,6 @@
 {
   "projects/01-ml-classico/outputs/classifier.onnx": {
-    "sha256": "1858a5a51be435a62dd6e9d15b629840d54a5c71933a2cf4877506eededb4dbd",
+    "sha256": "570d7867c810f44279ec4f79f02e438df75e37f6e9de81646b84cdd3b436cc0a",
     "s3_uri": "s3://acrux-artifacts/01-ml-classico/v1/classifier.onnx"
   },
   "projects/03-pytorch-custom/outputs/autoencoder.safetensors": {
@@ -14,5 +14,13 @@
   "projects/03-pytorch-custom/outputs/loss_history.json": {
     "sha256": "881edcd79590f27d63f7b1b8a541cd0c665b86b3df5d657abdf30a9199311d71",
     "s3_uri": "s3://acrux-artifacts/03-pytorch-custom/v1/loss_history.json"
+  },
+  "projects/01-ml-classico/outputs/dataset_train.json": {
+    "sha256": "5890083342cacf59f3481758dfbc54a486875661c4b582a883df588b1a0d1ae2",
+    "s3_uri": "s3://acrux-datasets/01-ml-classico/v1.0/train.json"
+  },
+  "projects/03-pytorch-custom/outputs/dataset_train.pt": {
+    "sha256": "708086e9c7e1296ca1909702dbc9644a26d1bcecdb493148ca43785df1fc43a0",
+    "s3_uri": "s3://acrux-datasets/03-pytorch-custom/v1.0/train.pt"
   }
 }
