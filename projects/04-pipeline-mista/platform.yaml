@@ -1,0 +1,18 @@
+project: 04-pipeline-mista
+version: 1.0.0
+
+stages:
+  - name: classifier
+    entrypoint: projects/01-ml-classico/src/train.py
+    compute:
+      profile: cpu-medium
+    tracking: mlflow
+    artifact_format: onnx
+
+  - name: explainer
+    entrypoint: projects/02-llm-agent/src/run.py
+    depends_on: [classifier]
+    compute:
+      profile: gpu-single
+    model: llama3.2:3b
+    tracking: mlflow

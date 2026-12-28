@@ -1,0 +1,24 @@
+# Core / Plataforma (Gateway, Runner, Auditoria, Contratos)
+fastapi==0.169.1
+uvicorn==0.58.0
+pydantic==2.14.4
+PyYAML==6.0.5
+psycopg2-binary==2.9.13
+kubernetes==37.0.3
+python-dotenv==1.2.5
+requests==2.34.2
+
+# Tracking / Experimentos
+mlflow==3.19.0
+
+# Projeto 01: ML Clássico + Avaliação Desacoplada (ONNX)
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+skl2onnx==1.21.0
+onnx==1.24.0
+onnxruntime==1.32.0
+
+# Projeto 03: Arquitetura Artesanal (PyTorch + Safetensors)
+torch==2.16.0
+safetensors==0.8.0

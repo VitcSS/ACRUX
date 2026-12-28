@@ -1,0 +1,25 @@
+{
+  "device": "cuda",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.01258
+    },
+    {
+      "epoch": 2,
+      "loss": 0.92436
+    },
+    {
+      "epoch": 3,
+      "loss": 0.86813
+    },
+    {
+      "epoch": 4,
+      "loss": 0.83101
+    },
+    {
+      "epoch": 5,
+      "loss": 0.79542
+    }
+  ]
+}

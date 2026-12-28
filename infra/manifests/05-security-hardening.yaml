@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acrux-01-ml-classico
+  labels:
+    acrux.tier: project
+    acrux.project: 01-ml-classico
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acrux-02-llm-agent
+  labels:
+    acrux.tier: project
+    acrux.project: 02-llm-agent
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acrux-03-pytorch-custom
+  labels:
+    acrux.tier: project
+    acrux.project: 03-pytorch-custom
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acrux-04-pipeline-mista
+  labels:
+    acrux.tier: project
+    acrux.project: 04-pipeline-mista
+---
+# NetworkPolicy: Default Deny + Allow DNS + Allow acrux-system (ex: 01-ml-classico)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acrux-default-deny
+  namespace: acrux-01-ml-classico
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acrux-allow-platform
+  namespace: acrux-01-ml-classico
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Libera DNS interno do cluster
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+    # Libera comunicação apenas com os serviços centrais em acrux-system
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: acrux-system
+      ports:
+        - protocol: TCP
+          port: 5000  # MLflow
+        - protocol: TCP
+          port: 5432  # PostgreSQL
+        - protocol: TCP
+          port: 9000  # MinIO S3
+        - protocol: TCP
+          port: 8080  # Gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acrux-default-deny
+  namespace: acrux-03-pytorch-custom
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acrux-allow-platform
+  namespace: acrux-03-pytorch-custom
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: acrux-system
+      ports:
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 8080

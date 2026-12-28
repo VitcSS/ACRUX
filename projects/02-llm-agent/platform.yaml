@@ -1,0 +1,11 @@
+project: 02-llm-agent
+version: 1.0.0
+
+stages:
+  - name: explainer
+    entrypoint: projects/02-llm-agent/src/run.py
+    compute:
+      profile: gpu-single
+    model: llama3.2:3b
+    prompt_version: explainer_v1
+    tracking: mlflow

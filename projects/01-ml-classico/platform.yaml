@@ -1,0 +1,22 @@
+project: 01-ml-classico
+version: 1.0.0
+
+inputs:
+  dataset: synthetic-tabular-fraud-v1
+  sha256_verify: true
+
+stages:
+  - name: classifier
+    entrypoint: projects/01-ml-classico/src/train.py
+    compute:
+      profile: cpu-medium
+    tracking: mlflow
+    artifact_format: onnx
+
+evaluation:
+  template: acrux/binary_classification_v1
+  overrides:
+    threshold: 0.70
+    custom_metrics:
+      - name: custo_falso_negativo
+        entrypoint: projects/01-ml-classico/src/metrics.py:calc_business_cost

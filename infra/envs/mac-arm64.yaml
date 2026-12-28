@@ -1,0 +1,29 @@
+env_name: mac-arm64
+arch: linux/arm64
+
+profiles:
+  cpu-medium:
+    nodeSelector:
+      workload: cpu
+    resources:
+      requests:
+        cpu: "1000m"
+        memory: "2Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+
+  gpu-single:
+    # Fallback em CPU no cluster Kind ou uso do Ollama nativo no macOS via Metal
+    nodeSelector:
+      workload: cpu
+    llm_backend:
+      type: ollama-external
+      endpoint: http://host.docker.internal:11434
+    resources:
+      requests:
+        cpu: "2000m"
+        memory: "4Gi"
+      limits:
+        cpu: "4000m"
+        memory: "8Gi"

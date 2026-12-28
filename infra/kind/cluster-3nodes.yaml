@@ -1,0 +1,36 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: acrux-local
+
+nodes:
+  # Nó de controle: hospeda MLflow, MinIO, PostgreSQL, Gateway e Runner
+  - role: control-plane
+    labels:
+      role: control
+    extraPortMappings:
+      # Gateway FastAPI (acrux)
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+      # MLflow UI
+      - containerPort: 30500
+        hostPort: 5000
+        protocol: TCP
+      # MinIO Console (S3 UI)
+      - containerPort: 30901
+        hostPort: 9001
+        protocol: TCP
+      # MinIO API (S3)
+      - containerPort: 30900
+        hostPort: 9000
+        protocol: TCP
+
+  # Nó de computação CPU: ML Clássico, pré-processamento e avaliações leves
+  - role: worker
+    labels:
+      workload: cpu
+
+  # Nó de computação GPU: PyTorch e inferência de LLMs
+  - role: worker
+    labels:
+      workload: gpu

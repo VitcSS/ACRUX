@@ -1,0 +1,4 @@
+{
+  "projects/01-ml-classico/outputs/classifier.onnx": "1858a5a51be435a62dd6e9d15b629840d54a5c71933a2cf4877506eededb4dbd",
+  "projects/03-pytorch-custom/outputs/autoencoder.safetensors": "74d835f81353ff34d5f5debcb37ac9979b1dfc24b14846ca381b98f4262e793e"
+}
