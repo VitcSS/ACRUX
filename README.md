@@ -1,129 +1,111 @@
-# ACRUX
+# ACRUX — Auditable Cloud-agnostic Runtime for Unified eXperiments
 
-> **A**uditable **C**loud-agnostic **R**untime for **U**nified e**X**periments
+Plataforma interna de IA (IDP) declarativa, auditável e portável para orquestrar, avaliar e auditar fluxos heterogêneos — combinando **ML clássico**, **agentes/LLMs**, **arquiteturas artesanais em PyTorch** e **pipelines mistas** — sem refazer código entre ambientes locais (`macOS ARM64` / `WSL2 + CUDA`) e clusters Kubernetes.
 
-Plataforma Interna de IA (IDP) declarativa, auditável e portável para gerenciar o ciclo de vida completo de **ML Clássico**, **LLMs / Agentes**, **Arquiteturas Artesanais (PyTorch)** e **Pipelines Mistas** (ex.: classificador binário alimentando uma LLM) — projetada para rodar sem alterações de código tanto em **macOS (Apple Silicon / ARM64)** quanto em **Windows + WSL2 (x86_64 + GPU NVIDIA)**.
+## Visão Geral da Arquitetura
 
----
-
-## Principais Recursos
-
-* **Project-as-Code:** cada projeto declara seus requisitos em `platform.yaml`, sem expor manifestos Kubernetes ou Terraform ao pesquisador.
-* **Persistência & Linhagem no MinIO (S3-compatível):**
-  * `acrux-datasets`: versionamento de datasets de treino (`train.json`, `train.pt`).
-  * `acrux-artifacts`: armazenamento seguro de modelos (`ONNX`, `safetensors`) e históricos/predições.
-  * `acrux-audit`: arquivamento imutável dos payloads JSON de entrada/saída de inferência, vinculados ao `trace_id`.
-* **Verificação de Integridade (SHA-256):** `platform/storage.py` calcula o hash no upload, mantém o `platform/artifact_manifest.json` e valida os bytes no download (`download_and_verify`) antes de carregar qualquer modelo.
-* **Auditoria Ponta a Ponta:** cada execução da pipeline propaga um `trace_id` único entre o MinIO e o **PostgreSQL** (`platform/audit_logger.py`).
-* **Evaluation-as-Code:** templates de métricas desacoplados em `platform/eval_templates/` (`binary_classification_v1`, `reconstruction_v1`).
-* **Portabilidade & Segurança:** cluster local de 3 nós via **Kind** (`control-plane`, `worker-cpu`, `worker-gpu`), perfis em `infra/envs/`, namespaces isolados e formatos seguros de serialização (`ONNX` e `safetensors`).
-
----
+- **Storage & Integridade (`MinIO`):** buckets para datasets, artefatos (`ONNX`, `safetensors`), cache local (`.cache/classifier.onnx`, `artifact_manifest.json`) e auditoria (`acrux-audit`) com verificação SHA-256.
+- **Metadados & Auditoria (`PostgreSQL`):** registro de eventos de inferência e linhagem via `trace_id`, latência, versão de modelo/prompt e arquitetura do nó.
+- **Experiment Tracking & Avaliação (`MLflow`):** rastreamento de experimentos e métricas versionadas gravadas pelo avaliador desacoplado.
+- **Evaluation-as-Code (`platform/evaluate.py`):** consome templates em `platform/eval_templates/` (`binary_classification_v1.py`, `reconstruction_v1.py`), aplica `overrides` do `platform.yaml` (como `threshold`) e carrega métricas customizadas (ex.: `projects/01-ml-classico/src/metrics.py`).
+- **Gateway de Inferência (`platform/gateway.py`):** API em FastAPI com schemas Pydantic, propagação de `trace_id`, roteamento para o explainer e auditoria em MinIO + PostgreSQL.
+- **Runner & Perfis (`platform/runner.py`):** lê `platform.yaml` e `infra/envs/` (`mac-arm64.yaml`, `wsl2-cuda.yaml`) para gerar manifestos de `batch/v1` `Job` com *hardening* (`runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `/tmp` em `emptyDir`) e suporte a `kubectl apply`.
 
 ## Estrutura do Repositório
 
 ```text
-ACRUX/
-├── ARCHITECTURE.md                  # Documento guia de arquitetura e decisões técnicas
+ACRUX-main/
+├── ARCHITECTURE.md
 ├── README.md
 ├── requirements.txt
 ├── infra/
-│   ├── kind/
-│   │   └── cluster-3nodes.yaml      # Cluster local de 3 nós (control-plane, worker-cpu, worker-gpu)
 │   ├── envs/
-│   │   ├── mac-arm64.yaml           # Perfil de execução para macOS (ARM64)
-│   │   └── wsl2-cuda.yaml           # Perfil de execução para Windows + WSL2 (CUDA)
+│   │   ├── mac-arm64.yaml
+│   │   └── wsl2-cuda.yaml
+│   ├── kind/
+│   │   └── cluster-3nodes.yaml
 │   └── manifests/
-│       ├── 01-minio.yaml            # Object Storage S3-compatível (acrux-system)
-│       ├── 02-postgres.yaml         # Banco de metadados e auditoria
-│       ├── 03-mlflow.yaml           # Tracking de experimentos
+│       ├── 01-minio.yaml
+│       ├── 02-postgres.yaml
+│       ├── 03-mlflow.yaml
 │       └── 05-security-hardening.yaml
 ├── platform/
-│   ├── storage.py                   # Interface S3/MinIO + SHA-256 + helpers dos 3 buckets
-│   ├── audit_logger.py              # Schema e logging de inferências no PostgreSQL
-│   ├── artifact_manifest.json       # Manifesto central de URIs S3 e hashes SHA-256
-│   ├── gateway.py                   # Gateway de inferência e propagação de trace_id
-│   ├── runner.py                    # Orquestrador que lê platform.yaml
+│   ├── audit_logger.py
+│   ├── evaluate.py
+│   ├── gateway.py
+│   ├── runner.py
+│   ├── storage.py
+│   ├── tracking.py
+│   ├── artifact_manifest.json
 │   ├── requirements.txt
 │   └── eval_templates/
 │       ├── binary_classification_v1.py
 │       └── reconstruction_v1.py
 └── projects/
-    ├── 01-ml-classico/              # Classificador tabular (ONNX) + dataset versionado
-    ├── 02-llm-agent/                # Agente LLM (Ollama) + prompts versionados
-    ├── 03-pytorch-custom/           # Autoencoder PyTorch (safetensors) + dataset versionado
-    └── 04-pipeline-mista/           # Classificador (CPU/ONNX) -> Explainer (Ollama) + Auditoria
+    ├── 01-ml-classico/
+    ├── 02-llm-agent/
+    ├── 03-pytorch-custom/
+    └── 04-pipeline-mista/
 ```
 
----
-
-## Como Executar
-
-### 1. Ambiente virtual e dependências
+## Setup Local (`.venv`) e Variáveis de Ambiente
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-pip install -r platform/requirements.txt
-```
+pip install -r requirements.txt -r platform/requirements.txt
 
-### 2. Variáveis de ambiente e port-forwards
-
-Com o cluster Kubernetes em execução no namespace `acrux-system`:
-
-```bash
 export MINIO_ENDPOINT="http://localhost:9000"
 export MINIO_ACCESS_KEY="acruxadmin"
 export MINIO_SECRET_KEY="acruxsecret123"
-
-kubectl port-forward -n acrux-system svc/minio 9000:9000 > /dev/null 2>&1 &
-kubectl port-forward -n acrux-system svc/postgres 5432:5432 > /dev/null 2>&1 &
+export MLFLOW_TRACKING_URI="http://localhost:5000"
 ```
 
-### 3. Treinar modelos (upload de datasets e artefatos no MinIO)
+## Fluxos Principais
+
+### 1. Avaliação Desacoplada (MLflow)
 
 ```bash
-python projects/01-ml-classico/src/train.py
-python projects/03-pytorch-custom/src/train.py
+python platform/evaluate.py
 ```
 
-Ambos os scripts enviam o dataset para `s3://acrux-datasets/...`, os artefatos/métricas para `s3://acrux-artifacts/...` e atualizam `platform/artifact_manifest.json` com os respectivos hashes **SHA-256**.
+### 2. Gateway de Inferência (FastAPI)
 
-### 4. Executar a pipeline mista (download verificado + auditoria MinIO/PostgreSQL)
+> **Nota sobre sombra do módulo `platform`:** o diretório `platform/` pode colidir com o módulo `platform` da biblioteca padrão do Python. Evite criar `platform/__init__.py` se isso causar conflito de importação e prefira iniciar via `--app-dir` ou `PYTHONPATH`.
 
 ```bash
-python projects/04-pipeline-mista/src/run_pipeline.py
+export PYTHONPATH="$PWD"
+python -m uvicorn --app-dir platform gateway:app --host 0.0.0.0 --port 8001
 ```
 
-Fluxo executado automaticamente:
-1. Baixa `classifier.onnx` de `s3://acrux-artifacts/01-ml-classico/v1/classifier.onnx` e valida o **SHA-256**.
-2. Executa a **Etapa 1 (`classifier`)** e salva o payload em `s3://acrux-audit/04-pipeline-mista/<trace_id>/classifier.json`.
-3. Executa a **Etapa 2 (`explainer`)** via **Ollama (`llama3.2:3b`)** e salva o payload em `s3://acrux-audit/04-pipeline-mista/<trace_id>/explainer.json`.
-4. Registra e vincula ambas as etapas no **PostgreSQL** sob o mesmo `trace_id`.
-
-### 5. Verificar conteúdo dos buckets no MinIO
+Teste rápido:
 
 ```bash
-python3 - << 'EOF'
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path("platform").resolve()))
-from storage import get_s3_client
-
-s3 = get_s3_client()
-for bucket in ["acrux-datasets", "acrux-artifacts", "acrux-audit"]:
-    print(f"\n=== Bucket: {bucket} ===")
-    objs = s3.list_objects_v2(Bucket=bucket).get("Contents", [])
-    if not objs:
-        print("  (vazio)")
-    for obj in objs:
-        print(f"  - s3://{bucket}/{obj['Key']} ({obj['Size']} bytes)")
-EOF
+curl -s http://localhost:8001/health
+curl -s -X POST http://localhost:8001/v1/pipelines/mixed/infer \
+  -H "Content-Type: application/json" \
+  -d '{"features":{"valor_transacao":4850,"media_historica":620,"novo_dispositivo":1},"threshold":0.3}'
 ```
 
----
+### 3. Auditoria no Agente (`02-llm-agent`)
 
-## Arquitetura e Segurança
+```bash
+python projects/02-llm-agent/src/run.py
+```
 
-Para o detalhamento completo de decisões de design, portabilidade entre arquiteturas (`arm64` / `amd64` + CUDA), contratos de `platform.yaml` e controles de segurança (non-root, NetworkPolicies, validação Pydantic e formatos seguros de modelo), consulte [ARCHITECTURE.md](ARCHITECTURE.md).
+Grava o payload e metadados em `s3://acrux-audit/02-llm-agent/<trace_id>/agent_response.json` e na tabela de auditoria do PostgreSQL.
+
+### 4. Geração e Validação de Jobs Kubernetes (`platform/runner.py`)
+
+```bash
+python platform/runner.py --project projects/04-pipeline-mista --env-profile mac-arm64
+python platform/runner.py --project projects/04-pipeline-mista --env-profile wsl2-cuda
+```
+
+> **Atenção de mapeamento:** confira se `platform/runner.py` lê `nodeSelector` (camelCase), `resources.requests`/`resources.limits` (incluindo `nvidia.com/gpu`) e `llm_backend` conforme definido em `infra/envs/*.yaml` antes de rodar `--apply` em cluster.
+
+## Limitações Conhecidas / Próximos Passos
+
+- **Observabilidade LLM externa (LangFuse):** ainda não acoplada no MVP local (auditoria via MinIO + PostgreSQL).
+- **Execução real em K8s:** validação local via `.venv` e *dry-run* de manifestos; aplicar em cluster com `kubectl apply` após revisar `nodeSelector` e `resources`.
+- **Alinhamento do `runner.py`:** garantir o mapeamento exato das chaves de `infra/envs/*.yaml` (`nodeSelector`, `resources` aninhados e `llm_backend`).

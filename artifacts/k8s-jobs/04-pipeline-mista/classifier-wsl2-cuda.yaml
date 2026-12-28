@@ -1,0 +1,54 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: acrux-04-pipeline-mista-classifier
+  namespace: acrux-04-pipeline-mista
+  labels:
+    app.kubernetes.io/part-of: acrux
+    acrux.io/project: 04-pipeline-mista
+    acrux.io/stage: classifier
+    acrux.io/env-profile: wsl2-cuda
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        acrux.io/project: 04-pipeline-mista
+        acrux.io/stage: classifier
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: cpu
+      containers:
+      - name: classifier
+        image: ghcr.io/acrux/worker:latest
+        command:
+        - python
+        - projects/01-ml-classico/src/train.py
+        env:
+        - name: ACRUX_ENV_PROFILE
+          value: wsl2-cuda
+        - name: ACRUX_PROJECT
+          value: 04-pipeline-mista
+        - name: ACRUX_COMPUTE_PROFILE
+          value: cpu-medium
+        resources:
+          requests:
+            cpu: 2000m
+            memory: 4Gi
+          limits:
+            cpu: 4000m
+            memory: 8Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: tmp-work
+          mountPath: /tmp
+      volumes:
+      - name: tmp-work
+        emptyDir: {}

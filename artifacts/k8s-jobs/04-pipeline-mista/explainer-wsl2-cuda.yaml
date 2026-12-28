@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: acrux-04-pipeline-mista-explainer
+  namespace: acrux-04-pipeline-mista
+  labels:
+    app.kubernetes.io/part-of: acrux
+    acrux.io/project: 04-pipeline-mista
+    acrux.io/stage: explainer
+    acrux.io/env-profile: wsl2-cuda
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        acrux.io/project: 04-pipeline-mista
+        acrux.io/stage: explainer
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: gpu
+      containers:
+      - name: explainer
+        image: ghcr.io/acrux/worker:latest
+        command:
+        - python
+        - projects/02-llm-agent/src/run.py
+        env:
+        - name: ACRUX_ENV_PROFILE
+          value: wsl2-cuda
+        - name: ACRUX_PROJECT
+          value: 04-pipeline-mista
+        - name: ACRUX_COMPUTE_PROFILE
+          value: gpu-single
+        - name: ACRUX_LLM_BACKEND
+          value: ollama-cuda
+        - name: ACRUX_LLM_ENDPOINT
+          value: http://ollama.acrux-system.svc.cluster.local:11434
+        resources:
+          requests:
+            cpu: 2000m
+            memory: 6Gi
+            nvidia.com/gpu: '1'
+          limits:
+            cpu: 6000m
+            memory: 16Gi
+            nvidia.com/gpu: '1'
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: tmp-work
+          mountPath: /tmp
+      volumes:
+      - name: tmp-work
+        emptyDir: {}
