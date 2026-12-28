@@ -53,20 +53,42 @@ def build_k8s_job_manifest(
     profile = str(compute.get("profile", "cpu-medium"))
 
     profile_map = (env_cfg.get("profiles", {}) or {}).get(profile, {}) or {}
-    node_selector = profile_map.get("node_selector", {}) or {}
+    node_selector = (
+        profile_map.get("nodeSelector")
+        or profile_map.get("node_selector")
+        or {}
+    )
     resources_cfg = profile_map.get("resources", {}) or {}
-    gpu_limit = profile_map.get("gpu_limit", 0)
+    raw_limits = resources_cfg.get("limits") or {}
+    raw_requests = resources_cfg.get("requests") or {}
 
     limits: dict[str, str] = {
-        "cpu": str(resources_cfg.get("cpu_limit", "2")),
-        "memory": str(resources_cfg.get("memory_limit", "4Gi")),
+        "cpu": str(raw_limits.get("cpu", resources_cfg.get("cpu_limit", "2"))),
+        "memory": str(raw_limits.get("memory", resources_cfg.get("memory_limit", "4Gi"))),
     }
     requests: dict[str, str] = {
-        "cpu": str(resources_cfg.get("cpu_request", "1")),
-        "memory": str(resources_cfg.get("memory_request", "2Gi")),
+        "cpu": str(raw_requests.get("cpu", resources_cfg.get("cpu_request", "1"))),
+        "memory": str(raw_requests.get("memory", resources_cfg.get("memory_request", "2Gi"))),
     }
-    if gpu_limit and int(gpu_limit) > 0:
+    if "nvidia.com/gpu" in raw_limits:
+        limits["nvidia.com/gpu"] = str(raw_limits["nvidia.com/gpu"])
+    if "nvidia.com/gpu" in raw_requests:
+        requests["nvidia.com/gpu"] = str(raw_requests["nvidia.com/gpu"])
+
+    gpu_limit = profile_map.get("gpu_limit", 0)
+    if gpu_limit and int(gpu_limit) > 0 and "nvidia.com/gpu" not in limits:
         limits["nvidia.com/gpu"] = str(int(gpu_limit))
+
+    llm_backend = profile_map.get("llm_backend") or {}
+    extra_env = [
+        {"name": "ACRUX_ENV_PROFILE", "value": env_name},
+        {"name": "ACRUX_PROJECT", "value": project_name},
+        {"name": "ACRUX_COMPUTE_PROFILE", "value": profile},
+    ]
+    if llm_backend.get("type"):
+        extra_env.append({"name": "ACRUX_LLM_BACKEND", "value": str(llm_backend["type"])})
+    if llm_backend.get("endpoint"):
+        extra_env.append({"name": "ACRUX_LLM_ENDPOINT", "value": str(llm_backend["endpoint"])})
 
     namespace = f"acrux-{project_name}"
     job_name = f"acrux-{project_name}-{stage_name}"[:63].rstrip("-")
@@ -105,10 +127,7 @@ def build_k8s_job_manifest(
                             "name": stage_name,
                             "image": image,
                             "command": ["python", entrypoint],
-                            "env": [
-                                {"name": "ACRUX_ENV_PROFILE", "value": env_name},
-                                {"name": "ACRUX_PROJECT", "value": project_name},
-                            ],
+                            "env": extra_env,
                             "resources": {
                                 "requests": requests,
                                 "limits": limits,
