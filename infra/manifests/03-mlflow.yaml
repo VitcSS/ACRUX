@@ -15,6 +15,11 @@ spec:
     spec:
       nodeSelector:
         role: control
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      containers:
       containers:
         - name: mlflow
           image: ghcr.io/mlflow/mlflow:v2.19.0
