@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "platform"))
 sys.path.insert(0, str(ROOT / "projects" / "02-llm-agent" / "src"))
 
 from audit_logger import init_audit_schema, log_inference_event, verify_file_sha256
+from storage import download_and_verify, log_payload_to_minio
 from run import generate_explanation
 
 
@@ -23,9 +24,22 @@ def run_classifier_onnx(features: list[float]) -> tuple[float, float]:
     model_path = ROOT / rel_model_path
     manifest_path = ROOT / "platform" / "artifact_manifest.json"
     if manifest_path.exists():
-        expected = json.loads(manifest_path.read_text(encoding="utf-8")).get(rel_model_path)
-        if expected:
-            verify_file_sha256(str(model_path), expected)
+        entry = json.loads(manifest_path.read_text(encoding="utf-8")).get(rel_model_path)
+        if isinstance(entry, dict):
+            s3_uri = entry.get("s3_uri")
+            expected = entry.get("sha256")
+            if s3_uri:
+                cache_path = ROOT / "platform" / ".cache" / "classifier.onnx"
+                try:
+                    model_path = download_and_verify(s3_uri, cache_path, expected_sha256=expected)
+                    print(f"[MinIO + Security] Baixado e SHA-256 verificado de {s3_uri}")
+                except Exception as exc:
+                    print(f"[WARN] Falha ao baixar do MinIO ({exc}); usando fallback local.")
+                    if expected:
+                        verify_file_sha256(str(model_path), expected)
+                        print(f"[Security] Integridade SHA-256 verificada localmente para {rel_model_path}")
+        elif isinstance(entry, str):
+            verify_file_sha256(str(model_path), entry)
             print(f"[Security] Integridade SHA-256 verificada para {rel_model_path}")
     start = time.perf_counter()
     sess = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])

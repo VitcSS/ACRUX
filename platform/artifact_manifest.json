@@ -1,4 +1,18 @@
 {
-  "projects/01-ml-classico/outputs/classifier.onnx": "1858a5a51be435a62dd6e9d15b629840d54a5c71933a2cf4877506eededb4dbd",
-  "projects/03-pytorch-custom/outputs/autoencoder.safetensors": "74d835f81353ff34d5f5debcb37ac9979b1dfc24b14846ca381b98f4262e793e"
+  "projects/01-ml-classico/outputs/classifier.onnx": {
+    "sha256": "1858a5a51be435a62dd6e9d15b629840d54a5c71933a2cf4877506eededb4dbd",
+    "s3_uri": "s3://acrux-artifacts/01-ml-classico/v1/classifier.onnx"
+  },
+  "projects/03-pytorch-custom/outputs/autoencoder.safetensors": {
+    "sha256": "74d835f81353ff34d5f5debcb37ac9979b1dfc24b14846ca381b98f4262e793e",
+    "s3_uri": "s3://acrux-artifacts/03-pytorch-custom/v1/autoencoder.safetensors"
+  },
+  "projects/01-ml-classico/outputs/predictions.json": {
+    "sha256": "8ec8cac543a3cb497426b186a20a8d5cd826a950050a5a530130930a2eda7a43",
+    "s3_uri": "s3://acrux-artifacts/01-ml-classico/v1/predictions.json"
+  },
+  "projects/03-pytorch-custom/outputs/loss_history.json": {
+    "sha256": "881edcd79590f27d63f7b1b8a541cd0c665b86b3df5d657abdf30a9199311d71",
+    "s3_uri": "s3://acrux-artifacts/03-pytorch-custom/v1/loss_history.json"
+  }
 }

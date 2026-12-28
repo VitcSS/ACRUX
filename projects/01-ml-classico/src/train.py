@@ -8,6 +8,9 @@ from sklearn.datasets import make_classification
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform"))
+from storage import upload_artifact, upload_dataset_version
 
 def main():
     out_dir = Path("projects/01-ml-classico/outputs")
@@ -39,7 +42,29 @@ def main():
         json.dumps({"y_true": y_test.tolist(), "y_prob": y_prob}),
         encoding="utf-8",
     )
+    
 
+    dataset_path = out_dir / "dataset_train.json"
+    dataset_path.write_text(
+        json.dumps({"X_shape": list(X.shape), "y_shape": list(y.shape), "X": X.tolist(), "y": y.tolist()}),
+        encoding="utf-8",
+    )
+
+    try:
+        ds_info = upload_dataset_version(dataset_path, "01-ml-classico", "train.json", version="v1.0")
+        print(f"[MinIO Dataset] Enviado: {ds_info['s3_uri']} (SHA-256: {ds_info['sha256'][:12]}...)")
+    except Exception as exc:
+        print(f"[WARN] MinIO indisponível para dataset: {exc}")
+
+    for local_p, obj_key in [
+        (model_path, "01-ml-classico/v1/classifier.onnx"),
+        (preds_path, "01-ml-classico/v1/predictions.json"),
+    ]:
+        try:
+            res = upload_artifact(local_p, obj_key)
+            print(f"[MinIO] Enviado: {res['s3_uri']}")
+        except Exception as exc:
+            print(f"[WARN] MinIO indisponível, mantido apenas localmente: {exc}")
     print(f"[01-ml-classico] Modelo ONNX salvo em: {model_path}")
     print(f"[01-ml-classico] SHA-256: {model_sha256}")
     print(f"[01-ml-classico] Predições salvas em: {preds_path}")

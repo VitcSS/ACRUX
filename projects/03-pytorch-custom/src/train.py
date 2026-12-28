@@ -33,6 +33,13 @@ def main():
 
     torch.manual_seed(42)
     X = torch.randn(512, 16)
+    dataset_path = out_dir / "dataset_train.pt"
+    torch.save(X, dataset_path)
+    try:
+        ds_info = upload_dataset_version(dataset_path, "03-pytorch-custom", "train.pt", version="v1.0")
+        print(f"[MinIO Dataset] Enviado: {ds_info['s3_uri']} (SHA-256: {ds_info['sha256'][:12]}...)")
+    except Exception as exc:
+        print(f"[WARN] MinIO indisponível para dataset: {exc}")
     loader = DataLoader(TensorDataset(X, X), batch_size=32, shuffle=True)
 
     model = SimpleAutoencoder(input_dim=16, latent_dim=4).to(device)
