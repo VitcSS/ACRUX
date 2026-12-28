@@ -1,6 +1,6 @@
 {
   "projects/01-ml-classico/outputs/classifier.onnx": {
-    "sha256": "570d7867c810f44279ec4f79f02e438df75e37f6e9de81646b84cdd3b436cc0a",
+    "sha256": "ef2f7e544e5d6ebf114b52066cca198e3bf69a4aa11ceeb7520471cb2ce8206d",
     "s3_uri": "s3://acrux-artifacts/01-ml-classico/v1/classifier.onnx"
   },
   "projects/03-pytorch-custom/outputs/autoencoder.safetensors": {

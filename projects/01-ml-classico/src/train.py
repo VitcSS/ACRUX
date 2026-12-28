@@ -11,6 +11,7 @@ from sklearn.model_selection import train_test_split
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform"))
 from storage import upload_artifact, upload_dataset_version
+from tracking import start_run_safe, log_lineage
 
 def main():
     out_dir = Path("projects/01-ml-classico/outputs")
@@ -69,6 +70,13 @@ def main():
     print(f"[01-ml-classico] SHA-256: {model_sha256}")
     print(f"[01-ml-classico] Predições salvas em: {preds_path}")
 
+
+    with start_run_safe("acrux-01-ml-classico", "classifier-onnx", tags={"format": "onnx"}) as (mlf, _):
+        log_lineage(
+            mlf,
+            dataset_info=locals().get("ds_info"),
+            params={"project": "01-ml-classico", "artifact_format": "onnx"},
+        )
 
 if __name__ == "__main__":
     main()

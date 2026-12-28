@@ -36,6 +36,7 @@ def main():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform"))
     from storage import upload_artifact, upload_dataset_version
+    from tracking import start_run_safe, log_lineage
 
     dataset_path = out_dir / "dataset_train.pt"
     torch.save(X, dataset_path)
@@ -75,6 +76,16 @@ def main():
     print(f"[03-pytorch-custom] Pesos safetensors salvos em: {weights_path}")
     print(f"[03-pytorch-custom] SHA-256: {model_sha256}")
 
+
+    with start_run_safe("acrux-03-pytorch-custom", "autoencoder-safetensors", tags={"format": "safetensors"}) as (mlf, _):
+        final_loss = float(loss.item()) if "loss" in locals() else None
+        metrics = {"final_loss": final_loss} if final_loss is not None else None
+        log_lineage(
+            mlf,
+            dataset_info=locals().get("ds_info"),
+            params={"project": "03-pytorch-custom", "artifact_format": "safetensors"},
+            metrics=metrics,
+        )
 
 if __name__ == "__main__":
     main()
